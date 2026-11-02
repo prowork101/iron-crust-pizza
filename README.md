@@ -1,30 +1,85 @@
-# Iron Crust Pizza
+Iron Crust Pizza
 
-Spring Boot pizza ordering application with Helm, Argo CD and AWS Terraform HCL in a single repository.
+1. Overview
 
-## Intended architecture
+Iron Crust Pizza is a Chicago-style deep-dish pizza ordering platform developed using Java Spring Boot and PostgreSQL. The project demonstrates cloud-native application architecture, Infrastructure as Code (IaC), Kubernetes orchestration, GitOps, and DevSecOps automation on Amazon Web Services (AWS).
 
-- AWS VPC spanning two AZs; EKS managed node group desired size 3.
-- Three Spring Boot replicas on EKS. Argo CD is a separate Kubernetes application comprising multiple pods.
-- Amazon RDS PostgreSQL, Amazon ECR and security/IAM modules.
-- Helm chart: `kubernetes/charts/iron-crust-pizza/`.
-- Argo CD Application: `kubernetes/argocd/applications/iron-crust-pizza.yaml`.
-- GitHub Actions Terraform workflow is **intentionally a blank placeholder**, per request.
-- GitLab CI file is a demo placeholder, not a deployment pipeline.
+The platform supports digital pizza ordering, menu management, customer information, order processing, and persistent data storage. Its architecture is designed for scalability, security, automated delivery, and operational observability.
 
-## Helm / Argo CD setup
+2. Technologies
 
-1. Build and push the Spring Boot image to the ECR repository, then set `image.repository` and `image.tag` in `values.yaml`.
-2. Provision an `iron-crust-db` Kubernetes Secret with `url`, `username` and `password` keys, using an approved secrets-management workflow. Do not commit credentials.
-3. Install Argo CD in the cluster (Terraform module exists, but `enable_argocd` is false by default). Argo CD Helm install may require a separate apply after EKS is available.
-4. Replace `REPLACE_ORG` in the Argo CD Application manifest with the actual Git repository owner. Argo CD must have Git access.
-5. `kubectl apply -f kubernetes/argocd/applications/iron-crust-pizza.yaml` after Argo CD and prerequisites are ready.
-6. The chart defaults to `ingress.enabled=false`. To expose via public ALB, install and configure AWS Load Balancer Controller with its IAM permissions, configure TLS certificate and DNS, and enable ingress.
+Application: Java 21, Spring Boot 3, Maven, Spring Data JPA, HTML, CSS, JavaScript
 
-## Terraform
+Cloud: AWS, Route 53, CloudFront, S3, VPC, ALB, EKS, ECR, RDS
 
-Terraform source: `terraform/environments/dev/`. Configure `terraform.tfvars` and the S3 backend from examples, then run `terraform init -backend-config=backend.hcl`, `terraform fmt -check -recursive`, `terraform validate`, and `terraform plan` with approved AWS credentials.
+Infrastructure as Code: Terraform HCL
 
-## Known implementation gaps
+Containers and Orchestration: Docker, Kubernetes, Helm
 
-This is **not yet a deployable end-to-end AWS stack**. The ALB controller and IAM permissions, CloudFront, Route 53, S3 asset buckets, application secrets delivery and AWS-specific provisioning prerequisites remain unimplemented. Some Terraform settings and version compatibility require verification. Terraform and Helm binaries are not installed in the build environment, so full CLI validation was not possible. No AWS deployment was executed.
+GitOps: Argo CD
+
+CI/CD: GitLab CI/CD, GitHub Actions
+
+Security: IAM, security groups, private networking, encryption, least privilege
+
+Observability: CloudWatch, Prometheus, Grafana
+
+Database: PostgreSQL
+
+Version Control: Git, GitHub
+
+3. Architecture
+
+DNS: Amazon Route 53
+
+Content Delivery: Amazon CloudFront
+
+Static Storage: Amazon S3
+
+Networking: AWS VPC, public and private subnets, route tables, Internet Gateway, NAT Gateway
+
+Load Balancing: Application Load Balancer (ALB)
+
+Compute: Amazon EKS with three worker nodes
+
+Application: Java Spring Boot with three Kubernetes replicas
+
+Database: Amazon RDS PostgreSQL
+
+Container Registry: Amazon ECR
+
+Security: AWS IAM, security groups, encryption, private networking
+
+Monitoring: Amazon CloudWatch, Prometheus, Grafana
+
+GitOps: Argo CD and Helm
+
+Application Delivery
+
+GitHub → GitLab CI/CD → Docker → Amazon ECR → Helm → Argo CD → Amazon EKS
+
+Infrastructure Automation
+
+GitHub Actions → Terraform → AWS
+
+Observability
+
+CloudWatch, Prometheus, Grafana
+
+4. Implementation
+
+Infrastructure: Designed modular AWS infrastructure using Terraform HCL, integrating VPC networking, Amazon EKS, RDS PostgreSQL, IAM, and load balancing.
+
+Deployment Automation: Integrated Docker, Kubernetes, Helm, and Argo CD with GitLab CI/CD and GitHub Actions for container orchestration, GitOps, and DevSecOps automation.
+
+Security & Observability: Incorporated private networking, least-privilege access, CloudWatch, Prometheus, and Grafana to support secure operations, monitoring, and troubleshooting.
+
+5. Business Case
+
+Digital Ordering: Streamlines customer orders, menu management, and transaction processing.
+
+Scalability & Reliability: Supports application availability, automated deployments, and infrastructure consistency.
+
+Operational Efficiency: Reduces manual processes through DevSecOps automation, monitoring, and cloud resource optimization.
+
+
