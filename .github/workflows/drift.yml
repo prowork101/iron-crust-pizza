@@ -1,0 +1,106 @@
+
+name: Terraform Drift Detection
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-dev-state
+  cancel-in-progress: false
+
+jobs:
+  terraform-drift:
+    name: Terraform Drift Detection
+    runs-on: ubuntu-latest
+    environment: dev
+
+    defaults:
+      run:
+        working-directory: terraform/environments/dev
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      REPORT_BUCKET: ${{ vars.DRIFT_REPORT_BUCKET }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Terraform Initialize
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Detect Infrastructure Drift
+        id: drift
+        shell: bash
+        run: |
+          set +e
+          terraform plan \
+            -refresh-only \
+            -detailed-exitcode \
+            -input=false \
+            -no-color > drift-report.txt 2>&1
+
+          EXIT_CODE=$?
+          set -e
+
+          cat drift-report.txt
+
+          if [ "$EXIT_CODE" -eq 0 ]; then
+            echo "status=no-drift" >> "$GITHUB_OUTPUT"
+          elif [ "$EXIT_CODE" -eq 2 ]; then
+            echo "status=drift-detected" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=error" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Drift Report to S3
+        if: always() && steps.drift.outputs.exit_code != ''
+        run: |
+          aws s3 cp drift-report.txt \
+            "s3://${REPORT_BUCKET}/terraform-drift/dev/${GITHUB_RUN_ID}/drift-report.txt" \
+            --sse AES256
+
+      - name: Upload GitHub Actions Artifact
+        if: always() && steps.drift.outputs.exit_code != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-drift-report
+          path: terraform/environments/dev/drift-report.txt
+          retention-days: 30
+
+      - name: Report Drift Status
+        shell: bash
+        run: |
+          STATUS="${{ steps.drift.outputs.status }}"
+
+          if [ "$STATUS" = "drift-detected" ]; then
+            echo "::warning::Terraform infrastructure drift detected."
+          elif [ "$STATUS" = "error" ]; then
+            echo "::error::Terraform drift detection failed."
+            exit 1
+          else
+            echo "No infrastructure drift detected."
+          fi

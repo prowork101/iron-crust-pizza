@@ -1,0 +1,483 @@
+
+name: Prometheus and Grafana Monitoring
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/monitoring.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  monitoring:
+    name: Prometheus and Grafana
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Create Monitoring Directories
+        run: |
+          mkdir -p monitoring/grafana/provisioning/datasources
+          mkdir -p monitoring/grafana/provisioning/dashboards
+          mkdir -p monitoring/grafana/dashboards
+          mkdir -p monitoring/reports
+
+      - name: Configure Prometheus
+        run: |
+          cat > monitoring/prometheus.yml <<'EOF'
+          global:
+            scrape_interval: 15s
+            evaluation_interval: 15s
+
+          scrape_configs:
+            - job_name: prometheus
+              static_configs:
+                - targets:
+                    - prometheus:9090
+
+            - job_name: iron-crust-pizza
+              metrics_path: /actuator/prometheus
+              static_configs:
+                - targets:
+                    - iron-crust-pizza:8080
+          EOF
+
+      - name: Configure Grafana Datasource
+        run: |
+          cat > monitoring/grafana/provisioning/datasources/prometheus.yml <<'EOF'
+          apiVersion: 1
+
+          datasources:
+            - name: Prometheus
+              uid: prometheus
+              type: prometheus
+              access: proxy
+              url: http://prometheus:9090
+              isDefault: true
+              editable: false
+          EOF
+
+      - name: Configure Grafana Dashboard Provisioning
+        run: |
+          cat > monitoring/grafana/provisioning/dashboards/dashboards.yml <<'EOF'
+          apiVersion: 1
+
+          providers:
+            - name: Iron Crust Pizza
+              orgId: 1
+              folder: Iron Crust Pizza
+              type: file
+              disableDeletion: false
+              updateIntervalSeconds: 10
+              options:
+                path: /var/lib/grafana/dashboards
+          EOF
+
+      - name: Generate Six Grafana Dashboards
+        run: |
+          cat > /tmp/create_dashboards.py <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          output = Path("monitoring/grafana/dashboards")
+          output.mkdir(parents=True, exist_ok=True)
+
+          dashboards = {
+              "application-performance": {
+                  "title": "Application Performance",
+                  "metrics": [
+                      (
+                          "HTTP Request Rate",
+                          'sum(rate(http_server_requests_seconds_count[5m]))',
+                          "reqps",
+                      ),
+                      (
+                          "HTTP 5xx Error Rate",
+                          'sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.000001)',
+                          "percentunit",
+                      ),
+                      (
+                          "P95 Response Latency",
+                          'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))',
+                          "s",
+                      ),
+                      (
+                          "Application Uptime",
+                          'process_uptime_seconds',
+                          "s",
+                      ),
+                  ],
+              },
+              "kubernetes-eks": {
+                  "title": "Kubernetes and EKS",
+                  "metrics": [
+                      (
+                          "Available Replicas",
+                          'kube_deployment_status_replicas_available{deployment="iron-crust-pizza"}',
+                          "short",
+                      ),
+                      (
+                          "Pod Restarts",
+                          'sum(increase(kube_pod_container_status_restarts_total{namespace="iron-crust-pizza"}[1h]))',
+                          "short",
+                      ),
+                      (
+                          "Container CPU Usage",
+                          'sum(rate(container_cpu_usage_seconds_total{namespace="iron-crust-pizza",container!="",container!="POD"}[5m]))',
+                          "cores",
+                      ),
+                      (
+                          "Container Memory Usage",
+                          'sum(container_memory_working_set_bytes{namespace="iron-crust-pizza",container!="",container!="POD"})',
+                          "bytes",
+                      ),
+                  ],
+              },
+              "database-performance": {
+                  "title": "Database Performance",
+                  "metrics": [
+                      (
+                          "Database Connections",
+                          "pg_stat_database_numbackends",
+                          "short",
+                      ),
+                      (
+                          "Database Transactions",
+                          "sum(rate(pg_stat_database_xact_commit[5m]))",
+                          "ops",
+                      ),
+                      (
+                          "Database Cache Hit Ratio",
+                          "sum(rate(pg_stat_database_blks_hit[5m])) / clamp_min(sum(rate(pg_stat_database_blks_hit[5m])) + sum(rate(pg_stat_database_blks_read[5m])), 0.000001)",
+                          "percentunit",
+                      ),
+                      (
+                          "Database Deadlocks",
+                          "sum(increase(pg_stat_database_deadlocks[1h]))",
+                          "short",
+                      ),
+                  ],
+              },
+              "network-load-balancer": {
+                  "title": "Network and Load Balancer",
+                  "metrics": [
+                      (
+                          "Ingress Request Rate",
+                          "sum(rate(nginx_ingress_controller_requests[5m]))",
+                          "reqps",
+                      ),
+                      (
+                          "Ingress P95 Latency",
+                          "histogram_quantile(0.95, sum by (le) (rate(nginx_ingress_controller_request_duration_seconds_bucket[5m])))",
+                          "s",
+                      ),
+                      (
+                          "Network Receive Throughput",
+                          'sum(rate(container_network_receive_bytes_total{namespace="iron-crust-pizza"}[5m]))',
+                          "Bps",
+                      ),
+                      (
+                          "Network Transmit Throughput",
+                          'sum(rate(container_network_transmit_bytes_total{namespace="iron-crust-pizza"}[5m]))',
+                          "Bps",
+                      ),
+                  ],
+              },
+              "jvm-spring-boot": {
+                  "title": "JVM and Spring Boot",
+                  "metrics": [
+                      (
+                          "JVM Heap Usage",
+                          'sum(jvm_memory_used_bytes{area="heap"})',
+                          "bytes",
+                      ),
+                      (
+                          "JVM GC Pause Rate",
+                          "sum(rate(jvm_gc_pause_seconds_sum[5m]))",
+                          "s",
+                      ),
+                      (
+                          "JVM Live Threads",
+                          "jvm_threads_live_threads",
+                          "short",
+                      ),
+                      (
+                          "Active Database Connections",
+                          "hikaricp_connections_active",
+                          "short",
+                      ),
+                  ],
+              },
+              "customer-ordering": {
+                  "title": "Customer Ordering Operations",
+                  "metrics": [
+                      (
+                          "Orders Created",
+                          "sum(increase(iron_crust_orders_created_total[1h]))",
+                          "short",
+                      ),
+                      (
+                          "Failed Orders",
+                          "sum(increase(iron_crust_orders_failed_total[1h]))",
+                          "short",
+                      ),
+                      (
+                          "Order Success Rate",
+                          "sum(rate(iron_crust_orders_created_total[5m])) / clamp_min(sum(rate(iron_crust_orders_created_total[5m])) + sum(rate(iron_crust_orders_failed_total[5m])), 0.000001)",
+                          "percentunit",
+                      ),
+                      (
+                          "P95 Order Processing Time",
+                          "histogram_quantile(0.95, sum by (le) (rate(iron_crust_order_processing_seconds_bucket[5m])))",
+                          "s",
+                      ),
+                  ],
+              },
+          }
+
+          for slug, config in dashboards.items():
+              panels = []
+
+              for index, (title, expression, unit) in enumerate(
+                  config["metrics"]
+              ):
+                  panels.append({
+                      "id": index + 1,
+                      "title": title,
+                      "type": "timeseries",
+                      "datasource": {
+                          "type": "prometheus",
+                          "uid": "prometheus",
+                      },
+                      "targets": [
+                          {
+                              "expr": expression,
+                              "refId": "A",
+                              "legendFormat": title,
+                          }
+                      ],
+                      "gridPos": {
+                          "h": 8,
+                          "w": 12,
+                          "x": (index % 2) * 12,
+                          "y": (index // 2) * 8,
+                      },
+                      "fieldConfig": {
+                          "defaults": {
+                              "unit": unit,
+                          },
+                          "overrides": [],
+                      },
+                      "options": {},
+                  })
+
+              dashboard = {
+                  "uid": slug,
+                  "title": config["title"],
+                  "tags": [
+                      "iron-crust-pizza",
+                      "observability",
+                  ],
+                  "timezone": "browser",
+                  "schemaVersion": 41,
+                  "version": 1,
+                  "refresh": "30s",
+                  "time": {
+                      "from": "now-1h",
+                      "to": "now",
+                  },
+                  "panels": panels,
+              }
+
+              destination = output / f"{slug}.json"
+              destination.write_text(
+                  json.dumps(dashboard, indent=2),
+                  encoding="utf-8",
+              )
+
+              print(f"Created: {destination}")
+
+          print(f"Total dashboards: {len(dashboards)}")
+          PYTHON
+
+          python /tmp/create_dashboards.py
+
+      - name: Validate Dashboard JSON
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          files = list(
+              Path("monitoring/grafana/dashboards").glob("*.json")
+          )
+
+          assert len(files) == 6, (
+              f"Expected 6 dashboards, found {len(files)}"
+          )
+
+          for file in files:
+              dashboard = json.loads(
+                  file.read_text(encoding="utf-8")
+              )
+
+              assert dashboard["title"]
+              assert len(dashboard["panels"]) == 4
+
+              print(
+                  f"Validated {dashboard['title']}: "
+                  f"{len(dashboard['panels'])} panels"
+              )
+          PYTHON
+
+      - name: Create Docker Network
+        run: docker network create monitoring
+
+      - name: Validate Prometheus Configuration
+        run: |
+          docker run --rm \
+            -v "$PWD/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            --entrypoint /bin/promtool \
+            prom/prometheus:v3.5.0 \
+            check config /etc/prometheus/prometheus.yml
+
+      - name: Start Prometheus
+        run: |
+          docker run -d \
+            --name prometheus \
+            --network monitoring \
+            -p 9090:9090 \
+            -v "$PWD/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            prom/prometheus:v3.5.0
+
+      - name: Start Grafana
+        env:
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$GRAFANA_ADMIN_PASSWORD" ]; then
+            echo "Missing GRAFANA_ADMIN_PASSWORD secret"
+            exit 1
+          fi
+
+          docker run -d \
+            --name grafana \
+            --network monitoring \
+            -p 3000:3000 \
+            -e GF_SECURITY_ADMIN_USER=admin \
+            -e GF_SECURITY_ADMIN_PASSWORD="$GRAFANA_ADMIN_PASSWORD" \
+            -v "$PWD/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro" \
+            -v "$PWD/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro" \
+            grafana/grafana:12.1.0
+
+      - name: Verify Monitoring Services
+        run: |
+          for service in "9090/-/ready" "3000/api/health"; do
+            ready=false
+
+            for i in $(seq 1 30); do
+              if curl -fsS "http://localhost:$service"; then
+                ready=true
+                break
+              fi
+
+              sleep 2
+            done
+
+            if [ "$ready" != "true" ]; then
+              docker logs prometheus || true
+              docker logs grafana || true
+              exit 1
+            fi
+          done
+
+      - name: Verify Six Grafana Dashboards
+        env:
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          for dashboard in \
+            application-performance \
+            kubernetes-eks \
+            database-performance \
+            network-load-balancer \
+            jvm-spring-boot \
+            customer-ordering
+          do
+            found=false
+
+            for i in $(seq 1 30); do
+              if curl -fsS \
+                -u "admin:$GRAFANA_ADMIN_PASSWORD" \
+                "http://localhost:3000/api/dashboards/uid/$dashboard" \
+                > /dev/null; then
+                found=true
+                break
+              fi
+
+              sleep 2
+            done
+
+            if [ "$found" != "true" ]; then
+              echo "Dashboard not found: $dashboard"
+              exit 1
+            fi
+
+            echo "Verified dashboard: $dashboard"
+          done
+
+      - name: Display Container Status
+        run: docker ps
+
+      - name: Generate Monitoring Report
+        if: always()
+        run: |
+          python - <<'PYTHON'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          report = {
+              "project": "Iron Crust Pizza",
+              "workflow": "Prometheus and Grafana Monitoring",
+              "timestamp": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "dashboard_count": 6,
+              "dashboards": [
+                  "Application Performance",
+                  "Kubernetes and EKS",
+                  "Database Performance",
+                  "Network and Load Balancer",
+                  "JVM and Spring Boot",
+                  "Customer Ordering Operations",
+              ],
+              "deployment": "Temporary GitHub Actions Runner",
+              "live_application_metrics": False,
+          }
+
+          path = Path(
+              "monitoring/reports/monitoring-report.json"
+          )
+          path.parent.mkdir(
+              parents=True,
+              exist_ok=True,
+          )
+          path.write_text(
+              json.dumps(report, indent=2),
+              encoding="utf-8",
+          )
+          PYTHON
+
+      - name: Upload Monitoring Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-crust-pizza-observability
+          path: monitoring/
+          retention-days: 30

@@ -1,0 +1,362 @@
+
+# ==========================================
+# IRON CRUST PIZZA
+# MULTI-STAGE GITLAB DEVSECOPS CI/CD PIPELINE
+# ==========================================
+
+stages:
+  # CONTINUOUS INTEGRATION (CI)
+  - commit
+  - static_analysis
+  - build
+  - unit_test
+  - container_scan
+  - artifact_repository
+
+  # CONTINUOUS DELIVERY (CD)
+  - configuration
+  - deployment
+  - dynamic_analysis
+  - monitoring
+
+variables:
+  APP_NAME: "iron-crust-pizza"
+  AWS_REGION: "us-east-1"
+  ECR_REPOSITORY: "iron-crust-pizza"
+  IMAGE_TAG: "$CI_COMMIT_SHA"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+  HELM_CHART: "kubernetes/charts/iron-crust-pizza"
+  GITOPS_REPOSITORY: "git@github.com:prowork101/iron-crust-pizza.git"
+  GITOPS_BRANCH: "main"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+# ==========================================
+# CI: CONTINUOUS INTEGRATION
+# ==========================================
+
+# 1. COMMIT
+# Source code validation and repository checks
+
+commit:
+  stage: commit
+  image: alpine:3.20
+  script:
+    - echo "Validating Iron Crust Pizza source files"
+    - test -f app/pom.xml
+    - test -f app/Dockerfile
+    - test -f "$HELM_CHART/Chart.yaml"
+    - test -f "$HELM_CHART/values.yaml"
+    - echo "Commit validation completed"
+
+# 2. STATIC ANALYSIS
+# SAST: Semgrep
+# SCA: OWASP Dependency-Check
+# Secret Detection: GitLab / Trivy
+# License Compliance: Maven license checks
+# IaC Security: Trivy
+# Code Quality: Checkstyle
+
+static_analysis:
+  stage: static_analysis
+  image: maven:3.9-eclipse-temurin-21
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends python3 python3-venv curl ca-certificates
+    - python3 -m venv /tmp/semgrep-venv
+    - /tmp/semgrep-venv/bin/pip install --no-cache-dir semgrep
+    - |
+      curl -fsSL \
+        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+        | sh -s -- -b /usr/local/bin v0.57.1
+  script:
+    - echo "Running Semgrep SAST"
+    - /tmp/semgrep-venv/bin/semgrep scan --config p/java --config p/secrets --error --metrics=off app/
+    - echo "Running Maven dependency vulnerability checks"
+    - mvn -B -ntp -f app/pom.xml org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7
+    - echo "Running secret detection"
+    - trivy fs --scanners secret --exit-code 1 .
+    - echo "Running Terraform security checks"
+    - trivy config --severity HIGH,CRITICAL --exit-code 1 terraform/
+    - echo "Running Java code quality checks"
+    - mvn -B -ntp -f app/pom.xml checkstyle:check
+    - echo "Static analysis completed"
+  artifacts:
+    when: always
+    paths:
+      - app/target/dependency-check-report.html
+      - app/target/checkstyle-result.xml
+    expire_in: 7 days
+
+# 3. BUILD
+# Maven dependency resolution
+# Java Spring Boot build
+# Application artifact generation
+
+build:
+  stage: build
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key: iron-crust-maven
+    paths:
+      - .m2/repository/
+  script:
+    - echo "Building Iron Crust Pizza"
+    - mvn -B -ntp -f app/pom.xml clean package -DskipTests
+  artifacts:
+    paths:
+      - app/target/*.jar
+    expire_in: 7 days
+
+# 4. UNIT TEST
+# JUnit 5
+# Maven Surefire
+# Test reports
+# Coverage reports
+
+unit_test:
+  stage: unit_test
+  image: maven:3.9-eclipse-temurin-21
+  cache:
+    key: iron-crust-maven
+    paths:
+      - .m2/repository/
+  script:
+    - echo "Running Spring Boot unit tests"
+    - mvn -B -ntp -f app/pom.xml test
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - app/target/surefire-reports/TEST-*.xml
+    paths:
+      - app/target/surefire-reports/
+      - app/target/site/jacoco/
+    expire_in: 7 days
+
+# 5. CONTAINER SCAN
+# Docker image build
+# Trivy vulnerability scanning
+# HIGH and CRITICAL severity checks
+
+container_scan:
+  stage: container_scan
+  image: docker:27-cli
+  services:
+    - name: docker:27-dind
+      alias: docker
+      command: ["--tls=false"]
+  before_script:
+    - apk add --no-cache curl
+    - |
+      curl -fsSL \
+        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+        | sh -s -- -b /usr/local/bin v0.57.1
+  script:
+    - echo "Building Docker image"
+    - docker build -t "$APP_NAME:$IMAGE_TAG" app/
+    - echo "Scanning container image"
+    - |
+      trivy image \
+        --severity HIGH,CRITICAL \
+        --exit-code 1 \
+        --ignore-unfixed \
+        "$APP_NAME:$IMAGE_TAG"
+
+# 6. ARTIFACT REPOSITORY
+# Amazon ECR
+# AWS OIDC authentication
+# Docker image tagging and publishing
+
+artifact_repository:
+  stage: artifact_repository
+  image: docker:27-cli
+  services:
+    - name: docker:27-dind
+      alias: docker
+      command: ["--tls=false"]
+  id_tokens:
+    AWS_OIDC_TOKEN:
+      aud: https://sts.amazonaws.com
+  before_script:
+    - apk add --no-cache aws-cli
+    - test -n "$AWS_ACCOUNT_ID"
+    - test -n "$AWS_ROLE_ARN"
+    - printf '%s' "$AWS_OIDC_TOKEN" > /tmp/aws-token
+    - export AWS_WEB_IDENTITY_TOKEN_FILE=/tmp/aws-token
+    - export AWS_DEFAULT_REGION="$AWS_REGION"
+    - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    - export IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+    - aws sts get-caller-identity
+    - |
+      aws ecr get-login-password \
+        --region "$AWS_REGION" \
+        | docker login \
+          --username AWS \
+          --password-stdin "$ECR_REGISTRY"
+  script:
+    - echo "Publishing image to Amazon ECR"
+    - docker build -t "$IMAGE_URI" app/
+    - docker push "$IMAGE_URI"
+    - echo "ECR publishing completed"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ==========================================
+# CD: CONTINUOUS DELIVERY
+# ==========================================
+
+# 7. CONFIGURATION
+# Terraform fmt / init / validate
+# Helm validation
+# NIST SP 800-53 control mapping evidence
+
+configuration:
+  stage: configuration
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl unzip
+    - |
+      curl -fsSLo /tmp/terraform.zip \
+        https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip
+    - unzip -q /tmp/terraform.zip -d /usr/local/bin
+    - |
+      curl -fsSL \
+        https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
+        | bash
+  script:
+    - echo "Checking Terraform formatting"
+    - terraform fmt -check -recursive terraform/
+    - echo "Validating Terraform environment"
+    - cd terraform/environments/dev
+    - terraform init -backend=false -input=false
+    - terraform validate
+    - cd "$CI_PROJECT_DIR"
+    - echo "Validating Helm chart"
+    - helm lint "$HELM_CHART"
+    - helm template "$APP_NAME" "$HELM_CHART" > rendered.yaml
+    - echo "Configuration checks completed"
+  artifacts:
+    paths:
+      - rendered.yaml
+    expire_in: 7 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# 8. DEPLOYMENT
+# Manual approval gate
+# Helm GitOps configuration update
+# Argo CD deployment to Amazon EKS
+# Release evidence
+
+deployment:
+  stage: deployment
+  image: alpine:3.20
+  environment:
+    name: dev
+  resource_group: iron-crust-pizza-dev
+  before_script:
+    - apk add --no-cache git openssh-client python3 py3-yaml
+    - test -n "$GITHUB_DEPLOY_KEY"
+    - test -n "$AWS_ACCOUNT_ID"
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - printf '%s\n' "$GITHUB_DEPLOY_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan github.com > ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/known_hosts
+    - git config --global user.name "Iron Crust Pizza CI"
+    - git config --global user.email "gitlab-ci@users.noreply.github.com"
+  script:
+    - echo "Preparing GitOps release"
+    - git clone --branch "$GITOPS_BRANCH" "$GITOPS_REPOSITORY" gitops
+    - cd gitops
+    - export IMAGE_REPOSITORY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+    - |
+      python3 - <<'PY'
+      import os
+      import yaml
+
+      path = "kubernetes/charts/iron-crust-pizza/values.yaml"
+
+      with open(path, encoding="utf-8") as f:
+          values = yaml.safe_load(f) or {}
+
+      image = values.setdefault("image", {})
+      image["repository"] = os.environ["IMAGE_REPOSITORY"]
+      image["tag"] = os.environ["IMAGE_TAG"]
+
+      with open(path, "w", encoding="utf-8") as f:
+          yaml.safe_dump(values, f, sort_keys=False)
+      PY
+    - git add kubernetes/charts/iron-crust-pizza/values.yaml
+    - |
+      if git diff --cached --quiet; then
+        echo "GitOps configuration is current"
+      else
+        git commit -m "Deploy Iron Crust Pizza ${IMAGE_TAG} [skip ci]"
+        git push origin "HEAD:${GITOPS_BRANCH}"
+      fi
+    - echo "Argo CD can reconcile the updated Helm values"
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# 9. DYNAMIC ANALYSIS
+# OWASP ZAP DAST
+# Running application security testing
+# DAST vulnerability reports
+
+dynamic_analysis:
+  stage: dynamic_analysis
+  image:
+    name: ghcr.io/zaproxy/zaproxy:stable
+    entrypoint: [""]
+  variables:
+    HOME: "/zap"
+  script:
+    - test -n "$APP_BASE_URL"
+    - echo "Running OWASP ZAP baseline scan"
+    - |
+      zap-baseline.py \
+        -t "$APP_BASE_URL" \
+        -I \
+        -r zap-report.html
+  artifacts:
+    when: always
+    paths:
+      - zap-report.html
+    expire_in: 7 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# 10. MONITORING
+# Application health checks
+# CloudWatch / Prometheus / Grafana integration
+# Runtime monitoring verification
+
+monitoring:
+  stage: monitoring
+  image: curlimages/curl:8.11.1
+  script:
+    - test -n "$APP_BASE_URL"
+    - echo "Checking Iron Crust Pizza application health"
+    - |
+      curl \
+        --fail \
+        --show-error \
+        --location \
+        --retry 5 \
+        --retry-delay 10 \
+        --max-time 30 \
+        "${APP_BASE_URL%/}/actuator/health"
+    - echo "Application health verification completed"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
