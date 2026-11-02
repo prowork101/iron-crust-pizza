@@ -1,85 +1,42 @@
-Iron Crust Pizza
 
-1. Overview
+# Iron Crust Pizza
 
-Iron Crust Pizza is a Chicago-style deep-dish pizza ordering platform developed using Java Spring Boot and PostgreSQL. The project demonstrates cloud-native application architecture, Infrastructure as Code (IaC), Kubernetes orchestration, GitOps, and DevSecOps automation on Amazon Web Services (AWS).
+## 1. Overview
 
-The platform supports digital pizza ordering, menu management, customer information, order processing, and persistent data storage. Its architecture is designed for scalability, security, automated delivery, and operational observability.
+Iron Crust Pizza is a Chicago-style deep-dish pizza ordering platform.
 
-2. Technologies
+---
 
-Application: Java 21, Spring Boot 3, Maven, Spring Data JPA, HTML, CSS, JavaScript
+## 2. Technologies
 
-Cloud: AWS, Route 53, CloudFront, S3, VPC, ALB, EKS, ECR, RDS
+- **Application:** Java 21, Spring Boot 3, PostgreSQL
+- **Cloud:** AWS, EKS, RDS, CloudFront
+- **Infrastructure as Code:** Terraform HCL
+- **GitOps:** Argo CD
 
-Infrastructure as Code: Terraform HCL
+---
 
-Containers and Orchestration: Docker, Kubernetes, Helm
+## 3. Architecture
 
-GitOps: Argo CD
+- **DNS:** Amazon Route 53
+- **Content Delivery:** Amazon CloudFront
+- **Networking:** AWS VPC
+- **Compute:** Amazon EKS
+- **Database:** Amazon RDS PostgreSQL
 
-CI/CD: GitLab CI/CD, GitHub Actions
+---
 
-Security: IAM, security groups, private networking, encryption, least privilege
+## 4. Implementation
 
-Observability: CloudWatch, Prometheus, Grafana
+- **Infrastructure:** Designed modular AWS infrastructure using Terraform HCL.
+- **Deployment Automation:** Integrated Kubernetes, Helm, and Argo CD.
+- **Security & Observability:** Incorporated IAM, CloudWatch, Prometheus, and Grafana.
 
-Database: PostgreSQL
+---
 
-Version Control: Git, GitHub
+## 5. Business Case
 
-3. Architecture
-
-DNS: Amazon Route 53
-
-Content Delivery: Amazon CloudFront
-
-Static Storage: Amazon S3
-
-Networking: AWS VPC, public and private subnets, route tables, Internet Gateway, NAT Gateway
-
-Load Balancing: Application Load Balancer (ALB)
-
-Compute: Amazon EKS with three worker nodes
-
-Application: Java Spring Boot with three Kubernetes replicas
-
-Database: Amazon RDS PostgreSQL
-
-Container Registry: Amazon ECR
-
-Security: AWS IAM, security groups, encryption, private networking
-
-Monitoring: Amazon CloudWatch, Prometheus, Grafana
-
-GitOps: Argo CD and Helm
-
-Application Delivery
-
-GitHub → GitLab CI/CD → Docker → Amazon ECR → Helm → Argo CD → Amazon EKS
-
-Infrastructure Automation
-
-GitHub Actions → Terraform → AWS
-
-Observability
-
-CloudWatch, Prometheus, Grafana
-
-4. Implementation
-
-Infrastructure: Designed modular AWS infrastructure using Terraform HCL, integrating VPC networking, Amazon EKS, RDS PostgreSQL, IAM, and load balancing.
-
-Deployment Automation: Integrated Docker, Kubernetes, Helm, and Argo CD with GitLab CI/CD and GitHub Actions for container orchestration, GitOps, and DevSecOps automation.
-
-Security & Observability: Incorporated private networking, least-privilege access, CloudWatch, Prometheus, and Grafana to support secure operations, monitoring, and troubleshooting.
-
-5. Business Case
-
-Digital Ordering: Streamlines customer orders, menu management, and transaction processing.
-
-Scalability & Reliability: Supports application availability, automated deployments, and infrastructure consistency.
-
-Operational Efficiency: Reduces manual processes through DevSecOps automation, monitoring, and cloud resource optimization.
-
+- **Digital Ordering:** Streamlines customer orders.
+- **Scalability & Reliability:** Supports application availability.
+- **Operational Efficiency:** Reduces manual processes.
 
