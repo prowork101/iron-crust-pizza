@@ -1,0 +1,17 @@
+# Values for prometheus-community/kube-prometheus-stack Helm chart.
+# Merge with existing values rather than replacing your working configuration.
+grafana:
+  enabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: monitoring
+  additionalDataSources:
+    - name: CloudWatch
+      uid: cloudwatch
+      type: cloudwatch
+      access: proxy
+      jsonData:
+        authType: default
+        defaultRegion: us-east-1

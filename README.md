@@ -3,7 +3,7 @@
 
 ## 1. Overview
 
-Iron Crust Pizza is a Chicago-style deep-dish pizza ordering platform developed using Java Spring Boot and PostgreSQL. The project demonstrates cloud-native application architecture, Infrastructure as Code (IaC), Kubernetes orchestration, GitOps, and DevSecOps automation on Amazon Web Services (AWS).
+Iron Crust Pizza is a Chicago style deep dish pizza ordering platform developed using Java Spring Boot and PostgreSQL. The project demonstrates cloud-native application architecture, Infrastructure as Code (IaC), Kubernetes orchestration, GitOps, and DevSecOps automation on Amazon Web Services (AWS).
 
 The platform supports digital pizza ordering, menu management, customer information, order processing, and persistent data storage. Its architecture is designed for scalability, security, automated delivery, and operational observability.
 
@@ -57,7 +57,8 @@ CloudWatch, Prometheus, Grafana
 
 - **Infrastructure:** Designed modular AWS infrastructure using Terraform HCL, integrating VPC networking, Amazon EKS, RDS PostgreSQL, IAM, and load balancing.
 - **Deployment Automation:** Integrated Docker, Kubernetes, Helm, and Argo CD with GitLab CI/CD and GitHub Actions for container orchestration, GitOps, and DevSecOps automation.
-- **Security & Observability:** Incorporated private networking, least-privilege access, CloudWatch, Prometheus, and Grafana to support secure operations, monitoring, and troubleshooting.
+- **Workflow Automation:** Developed GitHub Actions workflows for infrastructure management, security validation, repository synchronization, and monitoring.
+- **Security & Observability:** Incorporated private networking, least privilege access, CloudWatch, Prometheus, and Grafana to support secure operations, monitoring, and troubleshooting.
 
 ---
 

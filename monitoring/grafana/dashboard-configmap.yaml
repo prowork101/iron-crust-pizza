@@ -1,0 +1,431 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iron-crust-grafana-dashboards
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+data:
+  application.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-application\",\n  \"title\": \"Iron Crust Pizza\
+    \ | Application\",\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"spring-boot\",\n    \"micrometer\"\n  ],\n\
+    \  \"timezone\": \"browser\",\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\": \"5m\",\n  \"time\"\
+    : {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"templating\": {\n    \"list\": []\n  },\n  \"\
+    panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"HTTP requests per second\",\n      \"type\": \"timeseries\"\
+    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(rate(http_server_requests_seconds_count[5m]))\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"reqps\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 2,\n      \"title\": \"P95\
+    \ HTTP latency\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\"\
+    : 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\"\
+    ,\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n \
+    \         },\n          \"expr\": \"histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n \
+    \     \"options\": {},\n      \"description\": \"Requires histogram buckets enabled in Spring Boot Micrometer\"\
+    \n    },\n    {\n      \"id\": 3,\n      \"title\": \"5xx error rate\",\n      \"type\": \"timeseries\",\n \
+    \     \"gridPos\": {\n        \"x\": 0,\n        \"y\": 9,\n        \"w\": 12,\n        \"h\": 9\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(rate(http_server_requests_seconds_count{status=~\\\
+    \"5..\\\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.00001)\",\n          \"legendFormat\"\
+    : \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percentunit\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 4,\n      \"title\": \"JVM heap used\",\n \
+    \     \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 9,\n        \"w\"\
+    : 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\"\
+    : \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\"\
+    : {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"\
+    expr\": \"sum(jvm_memory_used_bytes{area=\\\"heap\\\"})\",\n          \"legendFormat\": \"{{instance}}\",\n\
+    \          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n       \
+    \   \"unit\": \"bytes\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\"\
+    : \"\"\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Active HTTP requests\",\n      \"type\": \"stat\"\
+    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\": 9\n     \
+    \ },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(http_server_requests_active_seconds_active_count)\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {},\n      \"description\": \"Metric availability depends on Micrometer instrumentation\"\
+    \n    },\n    {\n      \"id\": 6,\n      \"title\": \"Application process uptime\",\n      \"type\": \"stat\"\
+    ,\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\": 9\n    \
+    \  },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n\
+    \      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"max(process_uptime_seconds)\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n \
+    \     \"options\": {},\n      \"description\": \"\"\n    }\n  ],\n  \"annotations\": {\n    \"list\": []\n \
+    \ }\n}\n"
+  business.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-business\",\n  \"title\": \"Iron Crust Pizza | Business\"\
+    ,\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"orders\",\n    \"revenue\"\n  ],\n  \"timezone\": \"browser\"\
+    ,\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\": \"5m\",\n  \"time\": {\n    \"from\": \"now-24h\"\
+    ,\n    \"to\": \"now\"\n  },\n  \"templating\": {\n    \"list\": []\n  },\n  \"panels\": [\n    {\n      \"\
+    id\": 1,\n      \"title\": \"Orders per hour\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n   \
+    \     \"x\": 0,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n\
+    \        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n      \
+    \  {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n    \
+    \        \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(iron_crust_orders_total[1h]))\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {},\n      \"description\": \"Requires application business metric instrumentation\"\n \
+    \   },\n    {\n      \"id\": 2,\n      \"title\": \"Revenue in USD\",\n      \"type\": \"stat\",\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n  \
+    \      {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n\
+    \            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(iron_crust_revenue_usd_total[24h]))\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"currencyUSD\"\n        },\n        \"overrides\": []\n \
+    \     },\n      \"options\": {},\n      \"description\": \"Requires revenue counter; illustrative until instrumented\"\
+    \n    },\n    {\n      \"id\": 3,\n      \"title\": \"Orders by status\",\n      \"type\": \"timeseries\",\n\
+    \      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 9,\n        \"w\": 12,\n        \"h\": 9\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum by(status)(iron_crust_orders_by_status)\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {},\n      \"description\": \"Requires status gauge exported by application\"\n    },\n\
+    \    {\n      \"id\": 4,\n      \"title\": \"Checkout conversion\",\n      \"type\": \"timeseries\",\n     \
+    \ \"gridPos\": {\n        \"x\": 12,\n        \"y\": 9,\n        \"w\": 12,\n        \"h\": 9\n      },\n  \
+    \    \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(iron_crust_orders_total[1h]))\
+    \ / clamp_min(sum(increase(iron_crust_checkout_started_total[1h])),1)\",\n          \"legendFormat\": \"{{instance}}\"\
+    ,\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n     \
+    \     \"unit\": \"percentunit\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n \
+    \     \"description\": \"\"\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Average order value\",\n  \
+    \    \"type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 18,\n        \"w\": 12,\n\
+    \        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"\
+    prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\"\
+    : {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"\
+    expr\": \"sum(increase(iron_crust_revenue_usd_total[24h])) / clamp_min(sum(increase(iron_crust_orders_total[24h])),1)\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"currencyUSD\"\n        },\n        \"overrides\": []\n \
+    \     },\n      \"options\": {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"title\"\
+    : \"Fulfillment duration P95\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n\
+    \        \"y\": 18,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\"\
+    : \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"\
+    refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"\
+    prometheus\"\n          },\n          \"expr\": \"histogram_quantile(0.95,sum by(le)(rate(iron_crust_order_fulfillment_seconds_bucket[1h])))\"\
+    ,\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n \
+    \     \"options\": {},\n      \"description\": \"\"\n    }\n  ],\n  \"annotations\": {\n    \"list\": []\n \
+    \ }\n}\n"
+  database.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-database\",\n  \"title\": \"Iron Crust Pizza | Database\"\
+    ,\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"rds\",\n    \"postgresql\"\n  ],\n  \"timezone\": \"browser\"\
+    ,\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\": \"5m\",\n  \"time\": {\n    \"from\": \"now-24h\"\
+    ,\n    \"to\": \"now\"\n  },\n  \"templating\": {\n    \"list\": [\n      {\n        \"name\": \"db_instance\"\
+    ,\n        \"type\": \"custom\",\n        \"label\": \"Db_Instance\",\n        \"query\": \"iron-crust-dev\"\
+    ,\n        \"current\": {\n          \"text\": \"iron-crust-dev\",\n          \"value\": \"iron-crust-dev\"\n\
+    \        }\n      },\n      {\n        \"name\": \"region\",\n        \"type\": \"custom\",\n        \"label\"\
+    : \"Region\",\n        \"query\": \"us-east-1,us-west-2\",\n        \"current\": {\n          \"text\": \"us-east-1\"\
+    ,\n          \"value\": \"us-east-1\"\n        }\n      }\n    ]\n  },\n  \"panels\": [\n    {\n      \"id\"\
+    : 1,\n      \"title\": \"CPU utilization\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n       \
+    \ \"x\": 0,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n  \
+    \      \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"cloudwatch\",\n         \
+    \   \"uid\": \"cloudwatch\"\n          },\n          \"namespace\": \"AWS/RDS\",\n          \"metricName\":\
+    \ \"CPUUtilization\",\n          \"dimensions\": {\n            \"DBInstanceIdentifier\": \"$db_instance\"\n\
+    \          },\n          \"region\": \"$region\",\n          \"statistic\": \"Average\",\n          \"period\"\
+    : \"300\",\n          \"queryMode\": \"Metrics\",\n          \"metricQueryType\": 0\n        }\n      ],\n \
+    \     \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"percent\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 2,\n     \
+    \ \"title\": \"Database connections\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\"\
+    : 12,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"\
+    type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n      \
+    \    \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"cloudwatch\",\n            \"uid\"\
+    : \"cloudwatch\"\n          },\n          \"namespace\": \"AWS/RDS\",\n          \"metricName\": \"DatabaseConnections\"\
+    ,\n          \"dimensions\": {\n            \"DBInstanceIdentifier\": \"$db_instance\"\n          },\n     \
+    \     \"region\": \"$region\",\n          \"statistic\": \"Average\",\n          \"period\": \"300\",\n    \
+    \      \"queryMode\": \"Metrics\",\n          \"metricQueryType\": 0\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 3,\n      \"title\": \"Free\
+    \ storage space\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\"\
+    : 9,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\"\
+    ,\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"datasource\": {\n            \"type\": \"cloudwatch\",\n            \"uid\": \"cloudwatch\"\n \
+    \         },\n          \"namespace\": \"AWS/RDS\",\n          \"metricName\": \"FreeStorageSpace\",\n     \
+    \     \"dimensions\": {\n            \"DBInstanceIdentifier\": \"$db_instance\"\n          },\n          \"\
+    region\": \"$region\",\n          \"statistic\": \"Average\",\n          \"period\": \"300\",\n          \"\
+    queryMode\": \"Metrics\",\n          \"metricQueryType\": 0\n        }\n      ],\n      \"fieldConfig\": {\n\
+    \        \"defaults\": {\n          \"unit\": \"bytes\"\n        },\n        \"overrides\": []\n      },\n \
+    \     \"options\": {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Read\
+    \ latency\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 9,\n\
+    \        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n\
+    \        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n \
+    \         \"datasource\": {\n            \"type\": \"cloudwatch\",\n            \"uid\": \"cloudwatch\"\n  \
+    \        },\n          \"namespace\": \"AWS/RDS\",\n          \"metricName\": \"ReadLatency\",\n          \"\
+    dimensions\": {\n            \"DBInstanceIdentifier\": \"$db_instance\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Average\",\n          \"period\": \"300\",\n          \"queryMode\"\
+    : \"Metrics\",\n          \"metricQueryType\": 0\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {},\n      \"description\": \"\"\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Write latency\",\n \
+    \     \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 18,\n        \"w\"\
+    : 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\"\
+    : \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\"\
+    : {\n            \"type\": \"cloudwatch\",\n            \"uid\": \"cloudwatch\"\n          },\n          \"\
+    namespace\": \"AWS/RDS\",\n          \"metricName\": \"WriteLatency\",\n          \"dimensions\": {\n      \
+    \      \"DBInstanceIdentifier\": \"$db_instance\"\n          },\n          \"region\": \"$region\",\n      \
+    \    \"statistic\": \"Average\",\n          \"period\": \"300\",\n          \"queryMode\": \"Metrics\",\n  \
+    \        \"metricQueryType\": 0\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n  \
+    \        \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"\
+    description\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Freeable memory\",\n      \"type\"\
+    : \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 18,\n        \"w\": 12,\n      \
+    \  \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\
+    \n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n    \
+    \        \"type\": \"cloudwatch\",\n            \"uid\": \"cloudwatch\"\n          },\n          \"namespace\"\
+    : \"AWS/RDS\",\n          \"metricName\": \"FreeableMemory\",\n          \"dimensions\": {\n            \"DBInstanceIdentifier\"\
+    : \"$db_instance\"\n          },\n          \"region\": \"$region\",\n          \"statistic\": \"Average\",\n\
+    \          \"period\": \"300\",\n          \"queryMode\": \"Metrics\",\n          \"metricQueryType\": 0\n \
+    \       }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"bytes\"\n    \
+    \    },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\": \"\"\n    }\n \
+    \ ],\n  \"annotations\": {\n    \"list\": []\n  }\n}\n"
+  devsecops.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-devsecops\",\n  \"title\": \"Iron Crust Pizza | DevSecOps\"\
+    ,\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"gitlab\",\n    \"cicd\"\n  ],\n  \"timezone\": \"browser\"\
+    ,\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\": \"5m\",\n  \"time\": {\n    \"from\": \"now-24h\"\
+    ,\n    \"to\": \"now\"\n  },\n  \"templating\": {\n    \"list\": []\n  },\n  \"panels\": [\n    {\n      \"\
+    id\": 1,\n      \"title\": \"Pipeline success rate\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n\
+    \        \"x\": 0,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n  \
+    \      {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n\
+    \            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(rate(gitlab_ci_pipeline_status_total{status=\\\
+    \"success\\\"}[1h])) / clamp_min(sum(rate(gitlab_ci_pipeline_status_total[1h])),0.00001)\",\n          \"legendFormat\"\
+    : \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percentunit\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {},\n      \"description\": \"Requires custom GitLab exporter with gitlab_ci_pipeline_status_total metric\"\
+    \n    },\n    {\n      \"id\": 2,\n      \"title\": \"Failed pipelines\",\n      \"type\": \"stat\",\n     \
+    \ \"gridPos\": {\n        \"x\": 12,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n  \
+    \    \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n     \
+    \ \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(increase(gitlab_ci_pipeline_status_total{status=\\\
+    \"failed\\\"}[24h]))\",\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n  \
+    \      \"overrides\": []\n      },\n      \"options\": {},\n      \"description\": \"Requires GitLab CI exporter\"\
+    \n    },\n    {\n      \"id\": 3,\n      \"title\": \"Pipeline duration P95\",\n      \"type\": \"timeseries\"\
+    ,\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 9,\n        \"w\": 12,\n        \"h\": 9\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\"\
+    : \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"histogram_quantile(0.95,sum\
+    \ by(le)(rate(gitlab_ci_pipeline_duration_seconds_bucket[1h])))\",\n          \"legendFormat\": \"{{instance}}\"\
+    ,\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n     \
+    \     \"unit\": \"s\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\"\
+    : \"Requires GitLab CI exporter with histogram metric\"\n    },\n    {\n      \"id\": 4,\n      \"title\": \"\
+    Deployment count\",\n      \"type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 9,\n\
+    \        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n \
+    \         \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n  \
+    \        },\n          \"expr\": \"sum(increase(iron_crust_deployments_total[24h]))\",\n          \"legendFormat\"\
+    : \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n\
+    \      \"description\": \"Requires deployment metric emitted by pipeline\"\n    },\n    {\n      \"id\": 5,\n\
+    \      \"title\": \"Critical vulnerabilities\",\n      \"type\": \"stat\",\n      \"gridPos\": {\n        \"\
+    x\": 0,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n     \
+    \   \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n\
+    \          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n         \
+    \   \"uid\": \"prometheus\"\n          },\n          \"expr\": \"sum(iron_crust_vulnerabilities{severity=\\\"\
+    CRITICAL\\\"})\",\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n   \
+    \   ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\n        },\n     \
+    \   \"overrides\": []\n      },\n      \"options\": {},\n      \"description\": \"Requires scan metrics exported\
+    \ to Prometheus\"\n    },\n    {\n      \"id\": 6,\n      \"title\": \"High vulnerabilities\",\n      \"type\"\
+    : \"stat\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 18,\n        \"w\": 12,\n        \"h\"\
+    : 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n\
+    \      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n     \
+    \       \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"\
+    sum(iron_crust_vulnerabilities{severity=\\\"HIGH\\\"})\",\n          \"legendFormat\": \"{{instance}}\",\n \
+    \         \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n        \
+    \  \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\"\
+    : \"Requires scan metrics exported to Prometheus\"\n    }\n  ],\n  \"annotations\": {\n    \"list\": []\n  }\n\
+    }\n"
+  infrastructure.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-infrastructure\",\n  \"title\": \"Iron Crust\
+    \ Pizza | Infrastructure\",\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"eks\",\n    \"kubernetes\"\n  ],\n\
+    \  \"timezone\": \"browser\",\n  \"schemaVersion\": 39,\n  \"version\": 1,\n  \"refresh\": \"5m\",\n  \"time\"\
+    : {\n    \"from\": \"now-24h\",\n    \"to\": \"now\"\n  },\n  \"templating\": {\n    \"list\": [\n      {\n\
+    \        \"name\": \"environment\",\n        \"type\": \"custom\",\n        \"label\": \"Environment\",\n  \
+    \      \"query\": \"dev,stg,prod\",\n        \"current\": {\n          \"text\": \"dev\",\n          \"value\"\
+    : \"dev\"\n        }\n      }\n    ]\n  },\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"EKS\
+    \ cluster status\",\n      \"type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n\
+    \        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n\
+    \        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n \
+    \         \"datasource\": {\n            \"type\": \"cloudwatch\",\n            \"uid\": \"cloudwatch\"\n  \
+    \        },\n          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"ClusterStatus\"\
+    ,\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Average\",\n          \"period\": \"300\",\n          \"queryMode\"\
+    : \"Metrics\",\n          \"metricQueryType\": 0\n        }\n      ],\n      \"fieldConfig\": {\n        \"\
+    defaults\": {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\"\
+    : {},\n      \"description\": \"Published by the monitoring workflow, if configured\"\n    },\n    {\n     \
+    \ \"id\": 2,\n      \"title\": \"Node CPU utilization\",\n      \"type\": \"timeseries\",\n      \"gridPos\"\
+    : {\n        \"x\": 12,\n        \"y\": 0,\n        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\"\
+    : {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n  \
+    \      {\n          \"refId\": \"A\",\n          \"datasource\": {\n            \"type\": \"prometheus\",\n\
+    \            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{mode=\\\
+    \"idle\\\"}[5m])))\",\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n\
+    \      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"percent\"\n        },\n\
+    \        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\": \"Requires node-exporter\
+    \ metrics\"\n    },\n    {\n      \"id\": 3,\n      \"title\": \"Node memory utilization\",\n      \"type\"\
+    : \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 9,\n        \"w\": 12,\n        \"\
+    h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n    \
+    \        \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"\
+    100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))\",\n          \"legendFormat\": \"\
+    {{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"percent\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n\
+    \      \"description\": \"\"\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Running pods\",\n      \"\
+    type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 9,\n        \"w\": 12,\n       \
+    \ \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"prometheus\"\
+    \n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"datasource\": {\n    \
+    \        \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n          \"expr\": \"\
+    sum(kube_pod_status_phase{phase=\\\"Running\\\"})\",\n          \"legendFormat\": \"{{instance}}\",\n      \
+    \    \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\"\
+    : \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n      \"description\"\
+    : \"Requires kube-state-metrics\"\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Pods with restarts\"\
+    ,\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 18,\n        \"\
+    w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"\
+    uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"\
+    datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n          },\n\
+    \          \"expr\": \"sum(increase(kube_pod_container_status_restarts_total[1h]))\",\n          \"legendFormat\"\
+    : \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\"\n        },\n        \"overrides\": []\n      },\n      \"options\": {},\n\
+    \      \"description\": \"\"\n    },\n    {\n      \"id\": 6,\n      \"title\": \"Network receive bytes per\
+    \ second\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n        \"y\": 18,\n\
+    \        \"w\": 12,\n        \"h\": 9\n      },\n      \"datasource\": {\n        \"type\": \"prometheus\",\n\
+    \        \"uid\": \"prometheus\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n \
+    \         \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"prometheus\"\n  \
+    \        },\n          \"expr\": \"sum by(instance) (rate(node_network_receive_bytes_total{device!=\\\"lo\\\"\
+    }[5m]))\",\n          \"legendFormat\": \"{{instance}}\",\n          \"range\": true\n        }\n      ],\n\
+    \      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"Bps\"\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {},\n      \"description\": \"\"\n    }\n  ],\n  \"annotations\": {\n   \
+    \ \"list\": []\n  }\n}\n"
+  security-observability.json: "{\n  \"id\": null,\n  \"uid\": \"iron-crust-security-observability\",\n  \"title\"\
+    : \"Iron Crust Pizza | Security and Observability\",\n  \"tags\": [\n    \"iron-crust-pizza\",\n    \"security\"\
+    ,\n    \"observability\",\n    \"aws\"\n  ],\n  \"timezone\": \"browser\",\n  \"schemaVersion\": 39,\n  \"version\"\
+    : 1,\n  \"refresh\": \"5m\",\n  \"time\": {\n    \"from\": \"now-7d\",\n    \"to\": \"now\"\n  },\n  \"templating\"\
+    : {\n    \"list\": [\n      {\n        \"name\": \"environment\",\n        \"type\": \"custom\",\n        \"\
+    label\": \"Environment\",\n        \"query\": \"dev,stg,prod\",\n        \"current\": {\n          \"text\"\
+    : \"dev\",\n          \"value\": \"dev\"\n        },\n        \"options\": [\n          {\n            \"text\"\
+    : \"dev\",\n            \"value\": \"dev\",\n            \"selected\": true\n          },\n          {\n   \
+    \         \"text\": \"stg\",\n            \"value\": \"stg\",\n            \"selected\": false\n          },\n\
+    \          {\n            \"text\": \"prod\",\n            \"value\": \"prod\",\n            \"selected\": false\n\
+    \          }\n        ]\n      },\n      {\n        \"name\": \"region\",\n        \"type\": \"constant\",\n\
+    \        \"label\": \"AWS Region\",\n        \"query\": \"us-east-1\",\n        \"current\": {\n          \"\
+    text\": \"us-east-1\",\n          \"value\": \"us-east-1\"\n        },\n        \"hide\": 0\n      }\n    ]\n\
+    \  },\n  \"panels\": [\n    {\n      \"id\": 1,\n      \"title\": \"Critical findings\",\n      \"type\": \"\
+    stat\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 0,\n        \"w\": 8,\n        \"h\": 6\n \
+    \     },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n    \
+    \  },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\"\
+    ,\n          \"metricName\": \"SecurityFindingsCritical\",\n          \"dimensions\": {\n            \"Environment\"\
+    : \"$environment\"\n          },\n          \"region\": \"$region\",\n          \"statistic\": \"Maximum\",\n\
+    \          \"period\": \"21600\",\n          \"matchExact\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"min\": 0\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"auto\",\n        \"textMode\": \"auto\",\n        \"colorMode\": \"value\",\n        \"graphMode\": \"area\"\
+    ,\n        \"justifyMode\": \"auto\"\n      }\n    },\n    {\n      \"id\": 2,\n      \"title\": \"High findings\"\
+    ,\n      \"type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 0,\n        \"w\": 8,\n\
+    \        \"h\": 6\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"\
+    cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"namespace\"\
+    : \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"SecurityFindingsHigh\",\n          \"dimensions\"\
+    : {\n            \"Environment\": \"$environment\"\n          },\n          \"region\": \"$region\",\n     \
+    \     \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\": true\n      \
+    \  }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n        \
+    \  \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n      \
+    \    \"values\": false\n        },\n        \"orientation\": \"auto\",\n        \"textMode\": \"auto\",\n  \
+    \      \"colorMode\": \"value\",\n        \"graphMode\": \"area\",\n        \"justifyMode\": \"auto\"\n    \
+    \  }\n    },\n    {\n      \"id\": 3,\n      \"title\": \"Medium findings\",\n      \"type\": \"stat\",\n  \
+    \    \"gridPos\": {\n        \"x\": 16,\n        \"y\": 0,\n        \"w\": 8,\n        \"h\": 6\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\"\
+    ,\n          \"metricName\": \"SecurityFindingsMedium\",\n          \"dimensions\": {\n            \"Environment\"\
+    : \"$environment\"\n          },\n          \"region\": \"$region\",\n          \"statistic\": \"Maximum\",\n\
+    \          \"period\": \"21600\",\n          \"matchExact\": true\n        }\n      ],\n      \"fieldConfig\"\
+    : {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"min\": 0\n        },\n        \"overrides\"\
+    : []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\
+    \n          ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"auto\",\n        \"textMode\": \"auto\",\n        \"colorMode\": \"value\",\n        \"graphMode\": \"area\"\
+    ,\n        \"justifyMode\": \"auto\"\n      }\n    },\n    {\n      \"id\": 4,\n      \"title\": \"Low findings\"\
+    ,\n      \"type\": \"stat\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"y\": 6,\n        \"w\": 8,\n\
+    \        \"h\": 6\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"\
+    cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"namespace\"\
+    : \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"SecurityFindingsLow\",\n          \"dimensions\"\
+    : {\n            \"Environment\": \"$environment\"\n          },\n          \"region\": \"$region\",\n     \
+    \     \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\": true\n      \
+    \  }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n        \
+    \  \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\"\
+    : {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n      \
+    \    \"values\": false\n        },\n        \"orientation\": \"auto\",\n        \"textMode\": \"auto\",\n  \
+    \      \"colorMode\": \"value\",\n        \"graphMode\": \"area\",\n        \"justifyMode\": \"auto\"\n    \
+    \  }\n    },\n    {\n      \"id\": 5,\n      \"title\": \"Informational findings\",\n      \"type\": \"stat\"\
+    ,\n      \"gridPos\": {\n        \"x\": 8,\n        \"y\": 6,\n        \"w\": 8,\n        \"h\": 6\n      },\n\
+    \      \"datasource\": {\n        \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n   \
+    \   \"targets\": [\n        {\n          \"refId\": \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\"\
+    ,\n          \"metricName\": \"SecurityFindingsInformational\",\n          \"dimensions\": {\n            \"\
+    Environment\": \"$environment\"\n          },\n          \"region\": \"$region\",\n          \"statistic\":\
+    \ \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\": true\n        }\n      ],\n    \
+    \  \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\",\n          \"min\": 0\n     \
+    \   },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"reduceOptions\": {\n          \"\
+    calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n          \"values\": false\n\
+    \        },\n        \"orientation\": \"auto\",\n        \"textMode\": \"auto\",\n        \"colorMode\": \"\
+    value\",\n        \"graphMode\": \"area\",\n        \"justifyMode\": \"auto\"\n      }\n    },\n    {\n    \
+    \  \"id\": 6,\n      \"title\": \"CloudWatch alarms\",\n      \"type\": \"stat\",\n      \"gridPos\": {\n  \
+    \      \"x\": 16,\n        \"y\": 6,\n        \"w\": 8,\n        \"h\": 6\n      },\n      \"datasource\": {\n\
+    \        \"type\": \"cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n      \
+    \  {\n          \"refId\": \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\"\
+    : \"ActiveCloudWatchAlarms\",\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n\
+    \          },\n          \"region\": \"$region\",\n          \"statistic\": \"Maximum\",\n          \"period\"\
+    : \"21600\",\n          \"matchExact\": true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\"\
+    : {\n          \"unit\": \"short\",\n          \"min\": 0\n        },\n        \"overrides\": []\n      },\n\
+    \      \"options\": {\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\n \
+    \         ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"orientation\"\
+    : \"auto\",\n        \"textMode\": \"auto\",\n        \"colorMode\": \"value\",\n        \"graphMode\": \"area\"\
+    ,\n        \"justifyMode\": \"auto\"\n      }\n    },\n    {\n      \"id\": 7,\n      \"title\": \"EKS cluster\
+    \ active (1 = active)\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n       \
+    \ \"y\": 12,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"datasource\": {\n        \"type\": \"\
+    cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"EKSClusterActive\"\
+    ,\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\"\
+    : true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\"\
+    : {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"tooltip\"\
+    : {\n          \"mode\": \"single\"\n        }\n      }\n    },\n    {\n      \"id\": 8,\n      \"title\": \"\
+    Critical finding trend\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n     \
+    \   \"y\": 12,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"datasource\": {\n        \"type\": \"\
+    cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"SecurityFindingsCritical\"\
+    ,\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\"\
+    : true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\"\
+    : {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"tooltip\"\
+    : {\n          \"mode\": \"single\"\n        }\n      }\n    },\n    {\n      \"id\": 9,\n      \"title\": \"\
+    High finding trend\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 0,\n        \"\
+    y\": 19,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"datasource\": {\n        \"type\": \"cloudwatch\"\
+    ,\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\": \"A\",\n\
+    \          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"SecurityFindingsHigh\"\
+    ,\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\"\
+    : true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\"\
+    : {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"tooltip\"\
+    : {\n          \"mode\": \"single\"\n        }\n      }\n    },\n    {\n      \"id\": 10,\n      \"title\":\
+    \ \"Active alarm trend\",\n      \"type\": \"timeseries\",\n      \"gridPos\": {\n        \"x\": 12,\n     \
+    \   \"y\": 19,\n        \"w\": 12,\n        \"h\": 7\n      },\n      \"datasource\": {\n        \"type\": \"\
+    cloudwatch\",\n        \"uid\": \"cloudwatch\"\n      },\n      \"targets\": [\n        {\n          \"refId\"\
+    : \"A\",\n          \"namespace\": \"IronCrustPizza/Monitoring\",\n          \"metricName\": \"ActiveCloudWatchAlarms\"\
+    ,\n          \"dimensions\": {\n            \"Environment\": \"$environment\"\n          },\n          \"region\"\
+    : \"$region\",\n          \"statistic\": \"Maximum\",\n          \"period\": \"21600\",\n          \"matchExact\"\
+    : true\n        }\n      ],\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"unit\": \"short\"\
+    ,\n          \"min\": 0\n        },\n        \"overrides\": []\n      },\n      \"options\": {\n        \"legend\"\
+    : {\n          \"displayMode\": \"list\",\n          \"placement\": \"bottom\"\n        },\n        \"tooltip\"\
+    : {\n          \"mode\": \"single\"\n        }\n      }\n    },\n    {\n      \"id\": 11,\n      \"type\": \"\
+    text\",\n      \"title\": \"Security and Observability Notes\",\n      \"gridPos\": {\n        \"x\": 0,\n \
+    \       \"y\": 26,\n        \"w\": 24,\n        \"h\": 5\n      },\n      \"options\": {\n        \"mode\":\
+    \ \"markdown\",\n        \"content\": \"### Iron Crust Pizza monitoring\\n- Data source: AWS CloudWatch custom\
+    \ namespace `IronCrustPizza/Monitoring`.\\n- Findings and EKS health are sampled by GitHub Actions every six\
+    \ hours, not streamed in real time.\\n- Severity totals may include findings across multiple resources and may\
+    \ not be application-exclusive.\\n- Detailed evidence is available in the GitHub Actions run artifacts.\\n-\
+    \ For real-time alerts, configure EventBridge rules and SNS separately.\\n- No application request/latency panels\
+    \ are included until Prometheus instrumentation is available.\"\n      }\n    }\n  ],\n  \"annotations\": {\n\
+    \    \"list\": []\n  }\n}\n"
